@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Users, FileText, CheckCircle } from 'lucide-react';
-import { meetings } from '@/data/mock';
+import { systemMonitor } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
@@ -14,6 +14,7 @@ const typeColor: Record<string, string> = {
 };
 
 export default function MeetingsPage() {
+  const meetings = systemMonitor.getMeetings();
   const scheduled = meetings.filter(m => m.status === 'scheduled' || m.status === 'in_progress');
   const completed = meetings.filter(m => m.status === 'completed');
 
@@ -24,7 +25,6 @@ export default function MeetingsPage() {
         <p className="text-sm text-muted-foreground font-mono">{scheduled.length} upcoming • {completed.length} completed</p>
       </div>
 
-      {/* Upcoming */}
       <motion.div variants={item} className="glass rounded-lg border border-border p-5">
         <div className="flex items-center gap-2 mb-4">
           <Users className="h-4 w-4 text-accent" />
@@ -53,7 +53,6 @@ export default function MeetingsPage() {
         </div>
       </motion.div>
 
-      {/* Completed with Minutes */}
       <motion.div variants={item} className="glass rounded-lg border border-border p-5">
         <div className="flex items-center gap-2 mb-4">
           <FileText className="h-4 w-4 text-primary" />

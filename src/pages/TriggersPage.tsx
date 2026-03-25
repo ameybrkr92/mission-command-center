@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Timer, Plus, Play, Pause, Clock, Webhook, MessageSquare, Radio, CalendarClock, Repeat } from 'lucide-react';
-import { triggers } from '@/data/mock';
+import { systemMonitor } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -32,6 +32,7 @@ const typeFilters: TriggerType[] = ['cron', 'once', 'interval', 'poll', 'on_mess
 
 export default function TriggersPage() {
   const [filter, setFilter] = useState<string>('all');
+  const triggers = systemMonitor.getTriggers();
   const filtered = filter === 'all' ? triggers : triggers.filter(t => t.type === filter);
 
   return (
@@ -44,7 +45,6 @@ export default function TriggersPage() {
         <Button size="sm" className="gap-2"><Plus className="h-4 w-4" /> Create Trigger</Button>
       </div>
 
-      {/* Type filter */}
       <div className="flex items-center gap-1 flex-wrap">
         <button onClick={() => setFilter('all')} className={cn('px-3 py-1.5 rounded text-xs font-mono transition-colors', filter === 'all' ? 'bg-primary/15 text-primary border border-primary/30' : 'text-muted-foreground hover:text-foreground hover:bg-secondary')}>ALL</button>
         {typeFilters.map(tf => (
@@ -54,7 +54,6 @@ export default function TriggersPage() {
         ))}
       </div>
 
-      {/* Trigger Cards */}
       <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filtered.map(trigger => (
           <motion.div key={trigger.id} variants={item} className="glass rounded-lg border border-border p-5 hover:border-primary/30 transition-colors">
@@ -78,15 +77,12 @@ export default function TriggersPage() {
               </div>
             </div>
 
-            {/* Config */}
             <div className="p-2.5 rounded bg-secondary/30 border border-border/30 mb-3">
               <p className="text-xs font-mono text-accent">{trigger.config}</p>
             </div>
 
-            {/* Focus */}
             <p className="text-xs text-foreground mb-3">📌 {trigger.focusRef}</p>
 
-            {/* Stats */}
             <div className="grid grid-cols-3 gap-2 text-[10px] text-muted-foreground border-t border-border/50 pt-3">
               <div>
                 <p className="font-mono uppercase text-[8px] mb-0.5">Fires</p>

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { ShieldCheck, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
-import { approvals } from '@/data/mock';
+import { governanceService } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 
@@ -8,8 +8,8 @@ const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } 
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function GovernancePage() {
-  const pending = approvals.filter(a => a.status === 'pending');
-  const resolved = approvals.filter(a => a.status !== 'pending');
+  const pending = governanceService.listApprovals({ status: 'pending' });
+  const resolved = governanceService.listApprovals().filter(a => a.status !== 'pending');
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -18,7 +18,6 @@ export default function GovernancePage() {
         <p className="text-sm text-muted-foreground font-mono">{pending.length} actions awaiting approval</p>
       </div>
 
-      {/* Pending Approvals */}
       <motion.div variants={item} className="glass rounded-lg border border-border p-5">
         <div className="flex items-center gap-2 mb-4">
           <ShieldAlert className="h-4 w-4 text-warning" />
@@ -48,7 +47,6 @@ export default function GovernancePage() {
         </div>
       </motion.div>
 
-      {/* Audit Log */}
       <motion.div variants={item} className="glass rounded-lg border border-border p-5">
         <div className="flex items-center gap-2 mb-4">
           <ShieldCheck className="h-4 w-4 text-success" />

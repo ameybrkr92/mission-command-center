@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Search } from 'lucide-react';
-import { skills, skillCategories } from '@/data/mock';
+import { systemMonitor } from '@/integration';
 import { cn } from '@/lib/utils';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.03 } } };
@@ -17,6 +17,8 @@ const levelColor: Record<string, string> = {
 export default function SkillsPage() {
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
+  const skills = systemMonitor.getSkills();
+  const skillCategories = systemMonitor.getSkillCategories();
 
   const filtered = skills
     .filter(s => category === 'All' || s.category === category)
@@ -29,7 +31,6 @@ export default function SkillsPage() {
         <p className="text-sm text-muted-foreground font-mono">{skills.length} skills across {skillCategories.length - 1} categories</p>
       </div>
 
-      {/* Search + Filter */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -50,7 +51,6 @@ export default function SkillsPage() {
         </div>
       </div>
 
-      {/* Skills Grid */}
       <motion.div variants={item} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {filtered.map(skill => (
           <motion.div key={skill.id} variants={item} className="glass rounded-lg border border-border p-4 hover:border-primary/30 transition-colors">

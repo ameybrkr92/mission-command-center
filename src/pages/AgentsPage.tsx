@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Bot, Plus, Wifi, WifiOff, DollarSign, Brain, Star, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
-import { agents } from '@/data/mock';
+import { agentRegistry } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -12,13 +12,15 @@ const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function AgentsPage() {
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null);
+  const agents = agentRegistry.listAgents();
+  const stats = agentRegistry.getStats();
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Agent Registry</h1>
-          <p className="text-sm text-muted-foreground font-mono">{agents.filter(a => a.status === 'online' || a.status === 'busy').length} of {agents.length} agents active • Total XP: {agents.reduce((s, a) => s + a.xp, 0).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground font-mono">{stats.online + stats.busy} of {stats.total} agents active • Total XP: {stats.totalXp.toLocaleString()}</p>
         </div>
         <Button size="sm" className="gap-2"><Plus className="h-4 w-4" /> Register Agent</Button>
       </div>
@@ -44,7 +46,6 @@ export default function AgentsPage() {
                   <StatusBadge status={agent.status} pulse={agent.status === 'online' || agent.status === 'busy'} />
                 </div>
 
-                {/* XP bar */}
                 <div className="flex items-center gap-2 mb-3">
                   <Star className="h-3 w-3 text-warning" />
                   <div className="flex-1">
@@ -53,7 +54,6 @@ export default function AgentsPage() {
                   <span className="text-[10px] font-mono text-muted-foreground">{agent.xp.toLocaleString()} XP</span>
                 </div>
 
-                {/* Budget */}
                 <div className="flex items-center gap-2 mb-3">
                   <DollarSign className="h-3 w-3 text-warning" />
                   <div className="flex-1">
@@ -64,13 +64,11 @@ export default function AgentsPage() {
                   </span>
                 </div>
 
-                {/* Endpoint */}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
                   {agent.status === 'offline' || agent.status === 'error' ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
                   <span className="font-mono truncate text-[10px]">{agent.endpoint}</span>
                 </div>
 
-                {/* Skills */}
                 <div className="flex flex-wrap gap-1 mb-3">
                   {agent.skills.map(s => (
                     <span key={s} className="px-2 py-0.5 rounded text-[10px] font-mono bg-secondary text-secondary-foreground">{s}</span>
@@ -86,7 +84,6 @@ export default function AgentsPage() {
                 </div>
               </div>
 
-              {/* Memory Panel */}
               {isExpanded && (
                 <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} className="border-t border-border bg-secondary/20 p-4">
                   <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Agent Memory ({agent.memory.length} entries)</h4>

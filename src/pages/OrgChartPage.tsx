@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Network, ChevronRight } from 'lucide-react';
-import { orgChart, agents } from '@/data/mock';
+import { agentRegistry, systemMonitor } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +18,8 @@ const deptColor: Record<string, string> = {
 };
 
 function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) {
+  const orgChart = systemMonitor.getOrgChart();
+  const agents = agentRegistry.listAgents();
   const node = orgChart.find(n => n.id === nodeId);
   const agent = agents.find(a => a.id === nodeId);
   if (!node || !agent) return null;
@@ -44,7 +46,6 @@ function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) 
           </div>
         </div>
 
-        {/* Agent stats inline */}
         <div className="flex gap-4 mt-2 text-[10px] text-muted-foreground">
           <span>Level {agent.level}</span>
           <span>{agent.tasksCompleted} tasks</span>
@@ -55,7 +56,6 @@ function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) 
 
       {node.children.length > 0 && (
         <div className="relative">
-          {/* Connector line */}
           <div className="absolute left-6 top-0 w-px bg-border" style={{ height: '100%', marginLeft: depth * 32 + 16 }} />
           <div className="space-y-2">
             {node.children.map(childId => (
@@ -76,22 +76,23 @@ function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) 
 }
 
 export default function OrgChartPage() {
+  const orgChart = systemMonitor.getOrgChart();
+  const agents = agentRegistry.listAgents();
+
   const rootNodes = orgChart.filter(n => {
     const agent = agents.find(a => a.id === n.id);
     return agent && agent.reportsTo === null;
   });
 
-  const totalBudget = agents.reduce((s, a) => s + a.budget.allocated, 0);
-  const totalSpent = agents.reduce((s, a) => s + a.budget.spent, 0);
+  const stats = agentRegistry.getStats();
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Organization Chart</h1>
-        <p className="text-sm text-muted-foreground font-mono">{agents.length} agents • {new Set(agents.map(a => a.department)).size} departments • Budget: ${totalSpent.toFixed(0)} / ${totalBudget}</p>
+        <p className="text-sm text-muted-foreground font-mono">{stats.total} agents • {new Set(agents.map(a => a.department)).size} departments • Budget: ${stats.totalBudgetSpent.toFixed(0)} / ${stats.totalBudgetAllocated}</p>
       </div>
 
-      {/* Department summary */}
       <motion.div variants={item} className="flex flex-wrap gap-2">
         {Array.from(new Set(agents.map(a => a.department))).map(dept => {
           const deptAgents = agents.filter(a => a.department === dept);
@@ -105,7 +106,6 @@ export default function OrgChartPage() {
         })}
       </motion.div>
 
-      {/* Org Tree */}
       <div className="space-y-4">
         {rootNodes.map(node => (
           <OrgNodeCard key={node.id} nodeId={node.id} />
