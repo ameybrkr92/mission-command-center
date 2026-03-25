@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { GitBranch, ArrowRight, CheckCircle2, Clock, XCircle, Loader2 } from 'lucide-react';
+import { GitBranch, ArrowRight, CheckCircle2, Clock, XCircle, Loader2, DollarSign } from 'lucide-react';
 import { goals, tasks } from '@/data/mock';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Progress } from '@/components/ui/progress';
@@ -24,6 +24,7 @@ export default function WorkflowsPage() {
 
       {goals.map(goal => {
         const goalTasks = tasks.filter(t => t.goalId === goal.id);
+        const totalCost = goalTasks.reduce((s, t) => s + (t.cost || 0), 0);
         return (
           <motion.div key={goal.id} variants={item} className="glass rounded-lg border border-border p-5">
             <div className="flex items-center justify-between mb-3">
@@ -34,7 +35,12 @@ export default function WorkflowsPage() {
                   <p className="text-xs text-muted-foreground">{goal.description}</p>
                 </div>
               </div>
-              <StatusBadge status={goal.status} />
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono text-warning flex items-center gap-1">
+                  <DollarSign className="h-3 w-3" />{totalCost.toFixed(2)}
+                </span>
+                <StatusBadge status={goal.status} />
+              </div>
             </div>
 
             <div className="flex items-center gap-2 mb-4">
@@ -42,7 +48,6 @@ export default function WorkflowsPage() {
               <span className="text-xs font-mono text-primary">{goal.progress}%</span>
             </div>
 
-            {/* Pipeline */}
             <div className="space-y-2">
               {goalTasks.map(t => (
                 <div key={t.id} className="flex items-center gap-3 p-2.5 rounded-md bg-secondary/30 border border-border/30">
@@ -51,6 +56,7 @@ export default function WorkflowsPage() {
                   <ArrowRight className="h-3 w-3 text-muted-foreground" />
                   <span className="text-xs font-mono text-muted-foreground">{t.agentName}</span>
                   <StatusBadge status={t.status} pulse={t.status === 'running'} />
+                  {t.cost ? <span className="text-[10px] font-mono text-warning">${t.cost.toFixed(2)}</span> : null}
                   {t.duration && <span className="text-xs font-mono text-muted-foreground">{t.duration}</span>}
                 </div>
               ))}

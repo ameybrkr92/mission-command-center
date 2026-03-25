@@ -1,30 +1,34 @@
 import { motion } from 'framer-motion';
-import { Activity, Bot, Target, Cpu, MemoryStick, Zap, Clock, AlertTriangle } from 'lucide-react';
+import { Activity, Bot, Target, Cpu, MemoryStick, Zap, Clock, DollarSign, Calendar, TrendingUp } from 'lucide-react';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import MetricCard from '@/components/shared/MetricCard';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { systemHealth, goals, tasks, feedItems } from '@/data/mock';
+import { systemHealth, goals, tasks, feedItems, meetings, taskActivityData, costTrendData, agents } from '@/data/mock';
 
-const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
+const container = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
-const severityIcon: Record<string, string> = {
-  info: '○',
-  success: '●',
-  warning: '▲',
-  error: '✕',
-};
+const severityIcon: Record<string, string> = { info: '○', success: '●', warning: '▲', error: '✕' };
+const severityColor: Record<string, string> = { info: 'text-muted-foreground', success: 'text-success', warning: 'text-warning', error: 'text-destructive' };
 
-const severityColor: Record<string, string> = {
-  info: 'text-muted-foreground',
-  success: 'text-success',
-  warning: 'text-warning',
-  error: 'text-destructive',
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload) return null;
+  return (
+    <div className="glass rounded-md p-2 border border-border text-xs">
+      <p className="font-mono text-muted-foreground mb-1">{label}</p>
+      {payload.map((p: any) => (
+        <p key={p.name} style={{ color: p.color }}>{p.name}: {p.value}</p>
+      ))}
+    </div>
+  );
 };
 
 export default function DashboardPage() {
   const runningTasks = tasks.filter(t => t.status === 'running');
   const activeGoals = goals.filter(g => g.status === 'active');
+  const upcomingMeetings = meetings.filter(m => m.status === 'scheduled');
+  const budgetPct = Math.round((systemHealth.totalSpent / systemHealth.totalBudget) * 100);
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -40,32 +44,88 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Metrics */}
-      <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard label="Active Agents" value={`${systemHealth.activeAgents}/${systemHealth.totalAgents}`} icon={Bot} variant="primary" trend="2 agents busy" />
-        <MetricCard label="Running Tasks" value={systemHealth.tasksRunning} icon={Activity} variant="accent" trend={`${systemHealth.tasksPending} pending`} />
-        <MetricCard label="CPU Usage" value={`${systemHealth.cpu}%`} icon={Cpu} variant={systemHealth.cpu > 80 ? 'danger' : 'default'} />
+      {/* Top Metrics */}
+      <motion.div variants={item} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <MetricCard label="Agents" value={`${systemHealth.activeAgents}/${systemHealth.totalAgents}`} icon={Bot} variant="primary" />
+        <MetricCard label="Running" value={systemHealth.tasksRunning} icon={Activity} variant="accent" />
+        <MetricCard label="Completed" value={systemHealth.tasksCompleted} icon={TrendingUp} variant="default" />
+        <MetricCard label="CPU" value={`${systemHealth.cpu}%`} icon={Cpu} variant={systemHealth.cpu > 80 ? 'danger' : 'default'} />
         <MetricCard label="Memory" value={`${systemHealth.memory}%`} icon={MemoryStick} variant={systemHealth.memory > 85 ? 'warning' : 'default'} />
+        <MetricCard label="Cost Today" value={`$${systemHealth.costToday}`} icon={DollarSign} variant="warning" />
+      </motion.div>
+
+      {/* Charts Row */}
+      <motion.div variants={item} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Task Activity Chart */}
+        <div className="glass rounded-lg border border-border p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Activity className="h-4 w-4 text-accent" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Task Activity (24h)</h2>
+          </div>
+          <ResponsiveContainer width="100%" height={180}>
+            <AreaChart data={taskActivityData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 14% 18%)" />
+              <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} />
+              <YAxis tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} />
+              <Tooltip content={<CustomTooltip />} />
+              <Area type="monotone" dataKey="completed" stackId="1" stroke="hsl(160 100% 45%)" fill="hsl(160 100% 45% / 0.2)" />
+              <Area type="monotone" dataKey="running" stackId="1" stroke="hsl(200 80% 50%)" fill="hsl(200 80% 50% / 0.2)" />
+              <Area type="monotone" dataKey="failed" stackId="1" stroke="hsl(0 72% 55%)" fill="hsl(0 72% 55% / 0.2)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Cost Trend Chart */}
+        <div className="glass rounded-lg border border-border p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <DollarSign className="h-4 w-4 text-warning" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Weekly Cost Trend</h2>
+            <span className="ml-auto text-xs font-mono text-muted-foreground">${systemHealth.totalSpent.toFixed(0)} / ${systemHealth.totalBudget}</span>
+          </div>
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={costTrendData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 14% 18%)" />
+              <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} />
+              <YAxis tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} tickFormatter={v => `$${v}`} />
+              <Tooltip content={<CustomTooltip />} />
+              <Bar dataKey="cost" fill="hsl(38 92% 55%)" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </motion.div>
+
+      {/* Budget Bar */}
+      <motion.div variants={item} className="glass rounded-lg border border-border p-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-foreground">Total Budget Utilization</span>
+          <span className="text-xs font-mono text-primary">{budgetPct}%</span>
+        </div>
+        <Progress value={budgetPct} className="h-2 mb-2" />
+        <div className="flex gap-4 text-xs text-muted-foreground">
+          {agents.slice(0, 5).map(a => (
+            <span key={a.id} className="font-mono">
+              {a.name.split(' ')[0]}: ${a.budget.spent.toFixed(0)}
+            </span>
+          ))}
+        </div>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Active Goals */}
-        <motion.div variants={item} className="lg:col-span-2 glass rounded-lg border border-border p-5">
+        <motion.div variants={item} className="lg:col-span-1 glass rounded-lg border border-border p-5">
           <div className="flex items-center gap-2 mb-4">
             <Target className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">Active Goals</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Active Goals</h2>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {activeGoals.map(goal => (
               <div key={goal.id} className="p-3 rounded-md bg-secondary/50 border border-border/50">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-semibold text-foreground">{goal.title}</h3>
-                  <span className="text-xs font-mono text-primary">{goal.progress}%</span>
+                <div className="flex items-center justify-between mb-1.5">
+                  <h3 className="text-xs font-semibold text-foreground">{goal.title}</h3>
+                  <span className="text-[10px] font-mono text-primary">{goal.progress}%</span>
                 </div>
-                <Progress value={goal.progress} className="h-1.5 mb-2" />
-                <p className="text-xs text-muted-foreground">
-                  {goal.completedTasks}/{goal.tasks} tasks • {goal.description}
-                </p>
+                <Progress value={goal.progress} className="h-1 mb-1.5" />
+                <p className="text-[10px] text-muted-foreground">{goal.completedTasks}/{goal.tasks} tasks</p>
               </div>
             ))}
           </div>
@@ -75,14 +135,34 @@ export default function DashboardPage() {
         <motion.div variants={item} className="glass rounded-lg border border-border p-5">
           <div className="flex items-center gap-2 mb-4">
             <Zap className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">Live Feed</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Live Feed</h2>
           </div>
-          <div className="space-y-2.5 max-h-80 overflow-y-auto">
+          <div className="space-y-2 max-h-64 overflow-y-auto">
             {feedItems.map(f => (
-              <div key={f.id} className="flex gap-2 text-xs">
+              <div key={f.id} className="flex gap-2 text-[11px]">
                 <span className="font-mono text-muted-foreground whitespace-nowrap">{f.timestamp}</span>
                 <span className={severityColor[f.severity]}>{severityIcon[f.severity]}</span>
                 <span className="text-secondary-foreground">{f.message}</span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Upcoming Meetings */}
+        <motion.div variants={item} className="glass rounded-lg border border-border p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Calendar className="h-4 w-4 text-warning" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Meetings</h2>
+          </div>
+          <div className="space-y-3">
+            {upcomingMeetings.map(m => (
+              <div key={m.id} className="p-2.5 rounded-md bg-secondary/30 border border-border/50">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-xs font-semibold text-foreground">{m.title}</h3>
+                  <StatusBadge status={m.type} />
+                </div>
+                <p className="text-[10px] text-muted-foreground">{m.participants.length} participants • {m.duration}</p>
+                <p className="text-[10px] font-mono text-muted-foreground mt-1">{new Date(m.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
               </div>
             ))}
           </div>
@@ -93,25 +173,27 @@ export default function DashboardPage() {
       <motion.div variants={item} className="glass rounded-lg border border-border p-5">
         <div className="flex items-center gap-2 mb-4">
           <Clock className="h-4 w-4 text-accent" />
-          <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">Running Tasks</h2>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Running Tasks</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left">
-                <th className="pb-2 text-xs font-mono text-muted-foreground uppercase">Task</th>
-                <th className="pb-2 text-xs font-mono text-muted-foreground uppercase">Agent</th>
-                <th className="pb-2 text-xs font-mono text-muted-foreground uppercase">Status</th>
-                <th className="pb-2 text-xs font-mono text-muted-foreground uppercase">Duration</th>
+                <th className="pb-2 text-[10px] font-mono text-muted-foreground uppercase">Task</th>
+                <th className="pb-2 text-[10px] font-mono text-muted-foreground uppercase">Agent</th>
+                <th className="pb-2 text-[10px] font-mono text-muted-foreground uppercase">Status</th>
+                <th className="pb-2 text-[10px] font-mono text-muted-foreground uppercase">Duration</th>
+                <th className="pb-2 text-[10px] font-mono text-muted-foreground uppercase">Cost</th>
               </tr>
             </thead>
             <tbody>
               {runningTasks.map(t => (
                 <tr key={t.id} className="border-b border-border/30">
-                  <td className="py-2.5 text-foreground">{t.title}</td>
-                  <td className="py-2.5 font-mono text-xs text-muted-foreground">{t.agentName}</td>
+                  <td className="py-2.5 text-xs text-foreground">{t.title}</td>
+                  <td className="py-2.5 font-mono text-[10px] text-muted-foreground">{t.agentName}</td>
                   <td className="py-2.5"><StatusBadge status={t.status} pulse /></td>
-                  <td className="py-2.5 font-mono text-xs text-muted-foreground">{t.duration || '—'}</td>
+                  <td className="py-2.5 font-mono text-[10px] text-muted-foreground">{t.duration || '—'}</td>
+                  <td className="py-2.5 font-mono text-[10px] text-warning">${t.cost?.toFixed(2) || '0.00'}</td>
                 </tr>
               ))}
             </tbody>
