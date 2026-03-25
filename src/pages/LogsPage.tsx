@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ScrollText, Filter } from 'lucide-react';
-import { logs } from '@/data/mock';
+import { systemMonitor } from '@/integration';
 import { cn } from '@/lib/utils';
 
 const levelColor: Record<string, string> = {
@@ -22,6 +22,7 @@ const levels = ['all', 'error', 'warn', 'info', 'debug'] as const;
 
 export default function LogsPage() {
   const [filter, setFilter] = useState<string>('all');
+  const logs = systemMonitor.getLogs();
   const filtered = filter === 'all' ? logs : logs.filter(l => l.level === filter);
 
   return (

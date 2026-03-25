@@ -4,7 +4,7 @@ import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContai
 import MetricCard from '@/components/shared/MetricCard';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { systemHealth, goals, tasks, feedItems, meetings, taskActivityData, costTrendData, agents } from '@/data/mock';
+import { agentRegistry, taskRouter, systemMonitor } from '@/integration';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
@@ -25,10 +25,18 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function DashboardPage() {
-  const runningTasks = tasks.filter(t => t.status === 'running');
+  const health = systemMonitor.getSystemHealth();
+  const agents = agentRegistry.listAgents();
+  const goals = taskRouter.listGoals();
+  const runningTasks = taskRouter.listTasks({ status: 'running' });
   const activeGoals = goals.filter(g => g.status === 'active');
+  const feedItems = systemMonitor.getFeedItems();
+  const meetings = systemMonitor.getMeetings();
+  const taskActivityData = systemMonitor.getTaskActivityData();
+  const costTrendData = systemMonitor.getCostTrendData();
+
   const upcomingMeetings = meetings.filter(m => m.status === 'scheduled');
-  const budgetPct = Math.round((systemHealth.totalSpent / systemHealth.totalBudget) * 100);
+  const budgetPct = Math.round((health.totalSpent / health.totalBudget) * 100);
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -36,7 +44,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Mission Control</h1>
-          <p className="text-sm text-muted-foreground font-mono">Uptime: {systemHealth.uptime} • {systemHealth.eventsPerMin} events/min</p>
+          <p className="text-sm text-muted-foreground font-mono">Uptime: {health.uptime} • {health.eventsPerMin} events/min</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse-glow" />
@@ -46,17 +54,16 @@ export default function DashboardPage() {
 
       {/* Top Metrics */}
       <motion.div variants={item} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <MetricCard label="Agents" value={`${systemHealth.activeAgents}/${systemHealth.totalAgents}`} icon={Bot} variant="primary" />
-        <MetricCard label="Running" value={systemHealth.tasksRunning} icon={Activity} variant="accent" />
-        <MetricCard label="Completed" value={systemHealth.tasksCompleted} icon={TrendingUp} variant="default" />
-        <MetricCard label="CPU" value={`${systemHealth.cpu}%`} icon={Cpu} variant={systemHealth.cpu > 80 ? 'danger' : 'default'} />
-        <MetricCard label="Memory" value={`${systemHealth.memory}%`} icon={MemoryStick} variant={systemHealth.memory > 85 ? 'warning' : 'default'} />
-        <MetricCard label="Cost Today" value={`$${systemHealth.costToday}`} icon={DollarSign} variant="warning" />
+        <MetricCard label="Agents" value={`${health.activeAgents}/${health.totalAgents}`} icon={Bot} variant="primary" />
+        <MetricCard label="Running" value={health.tasksRunning} icon={Activity} variant="accent" />
+        <MetricCard label="Completed" value={health.tasksCompleted} icon={TrendingUp} variant="default" />
+        <MetricCard label="CPU" value={`${health.cpu}%`} icon={Cpu} variant={health.cpu > 80 ? 'danger' : 'default'} />
+        <MetricCard label="Memory" value={`${health.memory}%`} icon={MemoryStick} variant={health.memory > 85 ? 'warning' : 'default'} />
+        <MetricCard label="Cost Today" value={`$${health.costToday}`} icon={DollarSign} variant="warning" />
       </motion.div>
 
       {/* Charts Row */}
       <motion.div variants={item} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Task Activity Chart */}
         <div className="glass rounded-lg border border-border p-4">
           <div className="flex items-center gap-2 mb-3">
             <Activity className="h-4 w-4 text-accent" />
@@ -75,12 +82,11 @@ export default function DashboardPage() {
           </ResponsiveContainer>
         </div>
 
-        {/* Cost Trend Chart */}
         <div className="glass rounded-lg border border-border p-4">
           <div className="flex items-center gap-2 mb-3">
             <DollarSign className="h-4 w-4 text-warning" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Weekly Cost Trend</h2>
-            <span className="ml-auto text-xs font-mono text-muted-foreground">${systemHealth.totalSpent.toFixed(0)} / ${systemHealth.totalBudget}</span>
+            <span className="ml-auto text-xs font-mono text-muted-foreground">${health.totalSpent.toFixed(0)} / ${health.totalBudget}</span>
           </div>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={costTrendData}>
