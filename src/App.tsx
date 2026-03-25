@@ -7,6 +7,10 @@ import AppLayout from "@/components/layout/AppLayout";
 import DashboardPage from "@/pages/DashboardPage";
 import AgentsPage from "@/pages/AgentsPage";
 import WorkflowsPage from "@/pages/WorkflowsPage";
+import TriggersPage from "@/pages/TriggersPage";
+import SkillsPage from "@/pages/SkillsPage";
+import OrgChartPage from "@/pages/OrgChartPage";
+import MeetingsPage from "@/pages/MeetingsPage";
 import LogsPage from "@/pages/LogsPage";
 import GovernancePage from "@/pages/GovernancePage";
 import NotFound from "./pages/NotFound.tsx";
@@ -24,6 +28,10 @@ const App = () => (
             <Route path="/" element={<DashboardPage />} />
             <Route path="/agents" element={<AgentsPage />} />
             <Route path="/workflows" element={<WorkflowsPage />} />
+            <Route path="/triggers" element={<TriggersPage />} />
+            <Route path="/skills" element={<SkillsPage />} />
+            <Route path="/org-chart" element={<OrgChartPage />} />
+            <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/logs" element={<LogsPage />} />
             <Route path="/governance" element={<GovernancePage />} />
           </Route>
