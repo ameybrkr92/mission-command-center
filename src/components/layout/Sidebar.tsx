@@ -1,0 +1,61 @@
+import { NavLink, useLocation } from 'react-router-dom';
+import { LayoutDashboard, Bot, GitBranch, ScrollText, ShieldCheck, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+const navItems = [
+  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/agents', icon: Bot, label: 'Agents' },
+  { to: '/workflows', icon: GitBranch, label: 'Workflows' },
+  { to: '/logs', icon: ScrollText, label: 'Logs' },
+  { to: '/governance', icon: ShieldCheck, label: 'Governance' },
+];
+
+export default function Sidebar() {
+  const location = useLocation();
+
+  return (
+    <aside className="fixed left-0 top-0 z-40 h-screen w-64 border-r border-border bg-sidebar flex flex-col">
+      {/* Logo */}
+      <div className="flex items-center gap-3 px-6 py-5 border-b border-border">
+        <div className="h-9 w-9 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center glow-primary">
+          <Zap className="h-5 w-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-sm font-bold tracking-wide text-foreground">MISSION CTRL</h1>
+          <p className="text-[10px] font-mono text-muted-foreground tracking-widest">AI COMMAND CENTER</p>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-4 space-y-1">
+        {navItems.map(({ to, icon: Icon, label }) => {
+          const isActive = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              className={cn(
+                'flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-200',
+                isActive
+                  ? 'bg-primary/10 text-primary border border-primary/20 glow-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* Status */}
+      <div className="px-4 py-4 border-t border-border">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="h-2 w-2 rounded-full bg-primary animate-pulse-glow" />
+          <span className="text-xs font-mono text-muted-foreground">SYSTEM ONLINE</span>
+        </div>
+        <p className="text-[10px] font-mono text-muted-foreground">OpenClaw Connected</p>
+      </div>
+    </aside>
+  );
+}
