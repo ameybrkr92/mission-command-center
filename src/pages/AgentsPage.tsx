@@ -7,11 +7,13 @@ import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import CollaborationFeed from '@/components/agents/CollaborationFeed';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function AgentsPage() {
+  const [view, setView] = useState<'registry' | 'comms'>('registry');
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null);
   const { data: agents, isLoading, error } = useAgents();
 
@@ -30,13 +32,30 @@ export default function AgentsPage() {
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Agent Registry</h1>
+          <h1 className="text-2xl font-bold text-foreground">Agent Hub</h1>
           <p className="text-sm text-muted-foreground font-mono">{stats.online + stats.busy} of {stats.total} agents active • Total XP: {stats.totalXp.toLocaleString()}</p>
         </div>
-        <Button size="sm" className="gap-2"><Plus className="h-4 w-4" /> Register Agent</Button>
+        <div className="flex items-center gap-4">
+          <div className="flex p-1 bg-secondary/30 rounded-lg border border-border">
+            <button 
+              onClick={() => setView('registry')} 
+              className={`px-4 py-1.5 text-xs font-bold rounded-md transition-colors ${view === 'registry' ? 'bg-primary text-primary-foreground shadow glow-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Registry
+            </button>
+            <button 
+              onClick={() => setView('comms')} 
+              className={`px-4 py-1.5 text-xs font-bold rounded-md transition-colors ${view === 'comms' ? 'bg-primary text-primary-foreground shadow glow-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Collaboration Feed
+            </button>
+          </div>
+          <Button size="sm" className="gap-2"><Plus className="h-4 w-4" /> Register Agent</Button>
+        </div>
       </div>
 
-      <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      {view === 'registry' ? (
+        <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {agentList.map(agent => {
           const budgetPct = Math.round((agent.budget.spent / agent.budget.allocated) * 100);
           const isExpanded = expandedAgent === agent.id;
@@ -115,6 +134,9 @@ export default function AgentsPage() {
           );
         })}
       </motion.div>
+      ) : (
+        <CollaborationFeed />
+      )}
     </motion.div>
   );
 }

@@ -12,7 +12,7 @@ import type {
   Agent, Task, Goal, LogEntry, ApprovalRequest, FeedItem,
   Trigger, Skill, Meeting, OrgNode, MemoryEntry, AutonomousTrigger, TriggerLog,
   Workflow, WorkflowStep, WorkflowRun, WorkflowTask,
-  ExecutionLog, PerformanceMetric, Insight
+  ExecutionLog, PerformanceMetric, Insight, AgentMessage
 } from '@/types';
 
 // =============================================
@@ -344,6 +344,21 @@ export function useExecutionLogs() {
   });
 }
 
+export function useAgentMessages(taskId?: string) {
+  return useQuery({
+    queryKey: ['agent_messages', taskId],
+    queryFn: async () => {
+      let query = supabase.from('agent_messages').select('*').order('created_at', { ascending: true });
+      if (taskId) {
+        query = query.eq('task_id', taskId);
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as AgentMessage[];
+    }
+  });
+}
+
 export function useToggleAutonomousTrigger() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -525,6 +540,7 @@ export function useRealtimeSync() {
             'execution_logs': ['execution_logs'],
             'performance_metrics': ['performance_metrics'],
             'insights': ['insights'],
+            'agent_messages': ['agent_messages'],
             'meetings': ['meetings'],
             'logs': ['logs'],
             'skills': ['skills', 'skill_categories'],

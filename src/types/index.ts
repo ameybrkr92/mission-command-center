@@ -197,6 +197,44 @@ export interface WorkflowTask {
   goal_id: string | null;
   status: 'pending' | 'running' | 'completed' | 'failed';
   started_at: string | null;
-  completed_at: string | null;
   logs: any[];
+}
+
+export interface ExecutionLog {
+  id: string;
+  task_id: string;
+  workflow_id?: string;
+  agent_id: string;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  duration: number;
+  cost: number;
+  created_at: string;
+}
+
+export interface PerformanceMetric {
+  id: string;
+  workflow_id?: string;
+  agent_id?: string;
+  success_rate: number;
+  avg_duration: number;
+  avg_cost: number;
+  last_updated: string;
+}
+
+export interface Insight {
+  id: string;
+  type: 'performance' | 'anomaly' | 'recommendation';
+  description: string;
+  metadata: any;
+  created_at: string;
+}
+
+export interface AgentMessage {
+  id: string;
+  from_agent: string;
+  to_agent: string;
+  task_id?: string;
+  payload: any;
+  status: 'sent' | 'delivered' | 'read';
+  created_at: string;
 }
