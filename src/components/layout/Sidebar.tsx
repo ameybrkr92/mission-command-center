@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { 
   Network, LayoutDashboard, BrainCircuit, Activity, 
-  Settings, Bot, Webhook, FileText, Users, Code, BookOpen, ShieldCheck, ScrollText, Cpu, GitBranch, Zap, FileCode2, Timer
+  Settings, Bot, Webhook, FileText, Users, Code, BookOpen, ShieldCheck, ScrollText, Cpu, GitBranch, Zap, FileCode2, Timer, Lightbulb
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import StatusBadge from '../shared/StatusBadge';
@@ -18,6 +18,7 @@ const navItems = [
   { to: '/logs', icon: ScrollText, label: 'Logs' },
   { to: '/governance', icon: ShieldCheck, label: 'Governance' },
   { to: '/api-docs', icon: FileCode2, label: 'API Docs' },
+  { to: '/insights', icon: Lightbulb, label: 'Insights Hub' },
 ];
 
 export default function Sidebar() {

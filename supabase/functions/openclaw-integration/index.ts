@@ -137,6 +137,35 @@ Deno.serve(async (req) => {
          }
       }
 
+      // Add to execution logs (Learning Layer)
+      if (status === 'completed' || status === 'failed') {
+         // Resolve workflow_id if it was part of a workflow
+         let workflowId = null;
+         const { data: wfTask } = await supabase.from('workflow_tasks').select('workflow_run_id').eq('goal_id', task.goal_id).single();
+         if (wfTask) {
+           const { data: wfRun } = await supabase.from('workflow_runs').select('workflow_id').eq('id', wfTask.workflow_run_id).single();
+           if (wfRun) workflowId = wfRun.workflow_id;
+         }
+
+         await supabase.from('execution_logs').insert({
+           task_id: task.id,
+           workflow_id: workflowId,
+           agent_id: task.agent_id,
+           status: status,
+           duration: Number(duration) || 0,
+           cost: Number(cost) || 0
+         });
+         
+         // Wake up Learning Engine async
+         try {
+           fetch(`${supabaseUrl}/functions/v1/learning-engine`, {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${supabaseServiceKey}` },
+             body: JSON.stringify({ action: 'analyze' })
+           }).catch(console.error); // fire and forget
+         } catch(e) {}
+      }
+
       // Add to feed
       await supabase.from('feed_items').insert({
         id: `f${Date.now()}`,

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GitBranch, Play, Plus, ServerCrash, GitCommit, CheckCircle, Clock } from 'lucide-react';
+import { GitBranch, Play, Plus, ServerCrash, GitCommit, CheckCircle, Clock, Loader2 } from 'lucide-react';
 import { useWorkflows, useWorkflowSteps, useWorkflowRuns, useWorkflowTasks } from '@/hooks/useSupabaseData';
 import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
@@ -8,13 +8,15 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import WorkflowDAG from '@/components/workflows/WorkflowDAG';
+import WorkflowBuilderModal from '@/components/workflows/WorkflowBuilderModal';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, x: -10 }, show: { opacity: 1, x: 0 } };
 
 export default function WorkflowsPage() {
-  const { data: workflows, isLoading: wLoading, error: wError } = useWorkflows();
+  const { data: workflows, isLoading: wLoading, error: wError, refetch: refetchWorkflows } = useWorkflows();
   const [selectedWfId, setSelectedWfId] = useState<string | null>(null);
+  const [isBuilderOpen, setIsBuilderOpen] = useState(false);
 
   const activeId = selectedWfId || workflows?.[0]?.id;
 
@@ -75,7 +77,9 @@ export default function WorkflowsPage() {
       >
          <div className="flex items-center justify-between">
            <h2 className="text-lg font-bold text-foreground">Definitions</h2>
-           <Button variant="ghost" size="icon" className="h-8 w-8"><Plus className="h-4 w-4" /></Button>
+           <Button onClick={() => setIsBuilderOpen(true)} variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/20 hover:text-primary transition-colors">
+             <Plus className="h-4 w-4" />
+           </Button>
          </div>
 
          <div className="space-y-3">
@@ -157,6 +161,12 @@ export default function WorkflowsPage() {
         </div>
 
       </div>
+      
+      <WorkflowBuilderModal 
+         isOpen={isBuilderOpen} 
+         onClose={() => setIsBuilderOpen(false)} 
+         onSuccess={() => refetchWorkflows()} 
+      />
     </div>
   );
 }

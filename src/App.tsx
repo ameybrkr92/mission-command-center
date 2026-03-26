@@ -15,6 +15,7 @@ import LogsPage from "@/pages/LogsPage";
 import GovernancePage from "@/pages/GovernancePage";
 import AutonomousAgentsPage from "@/pages/AutonomousAgentsPage";
 import ApiDocsPage from "@/pages/ApiDocsPage";
+import InsightsHub from "@/pages/InsightsHub";
 import { useRealtimeSync } from "@/hooks/useSupabaseData";
 import NotFound from "./pages/NotFound.tsx";
 
@@ -42,6 +43,7 @@ const AppContent = () => {
             <Route path="/governance" element={<GovernancePage />} />
             <Route path="/autonomous" element={<AutonomousAgentsPage />} />
             <Route path="/api-docs" element={<ApiDocsPage />} />
+            <Route path="/insights" element={<InsightsHub />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

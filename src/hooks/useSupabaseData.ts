@@ -11,7 +11,8 @@ import { supabase } from '@/lib/supabase';
 import type {
   Agent, Task, Goal, LogEntry, ApprovalRequest, FeedItem,
   Trigger, Skill, Meeting, OrgNode, MemoryEntry, AutonomousTrigger, TriggerLog,
-  Workflow, WorkflowStep, WorkflowRun, WorkflowTask
+  Workflow, WorkflowStep, WorkflowRun, WorkflowTask,
+  ExecutionLog, PerformanceMetric, Insight
 } from '@/types';
 
 // =============================================
@@ -306,6 +307,43 @@ export function useWorkflowTasks(runId?: string) {
   });
 }
 
+// =============================================
+// LEARNING LAYER HOOKS
+// =============================================
+
+export function useInsights() {
+  return useQuery({
+    queryKey: ['insights'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('insights').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return data as Insight[];
+    }
+  });
+}
+
+export function usePerformanceMetrics() {
+  return useQuery({
+    queryKey: ['performance_metrics'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('performance_metrics').select('*');
+      if (error) throw error;
+      return data as PerformanceMetric[];
+    }
+  });
+}
+
+export function useExecutionLogs() {
+  return useQuery({
+    queryKey: ['execution_logs'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('execution_logs').select('*').order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return data as ExecutionLog[];
+    }
+  });
+}
+
 export function useToggleAutonomousTrigger() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -484,6 +522,9 @@ export function useRealtimeSync() {
             'workflow_steps': ['workflow_steps'],
             'workflow_runs': ['workflow_runs'],
             'workflow_tasks': ['workflow_tasks'],
+            'execution_logs': ['execution_logs'],
+            'performance_metrics': ['performance_metrics'],
+            'insights': ['insights'],
             'meetings': ['meetings'],
             'logs': ['logs'],
             'skills': ['skills', 'skill_categories'],
