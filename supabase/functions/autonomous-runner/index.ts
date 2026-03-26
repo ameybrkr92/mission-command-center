@@ -123,49 +123,49 @@ Deno.serve(async (req) => {
 
 async function executeTrigger(trigger: any, context: any) {
   try {
-    // 1. Resolve agent id for task
-    // Try to find exact agent id by name, fallback to a mock id
-    const { data: agents } = await supabase.from('agents').select('id, name').eq('name', trigger.agent).limit(1);
-    const agentId = agents?.[0]?.id || `a_${Date.now()}`;
-
-    // 2. Generate task payload
-    const taskPayload = {
-      title: `AutoTask: ${trigger.name}`,
-      agent_id: agentId,
-      endpoint: trigger.endpoint,
-      payload: trigger.input_template || {},
+    // 1. Generate Goal payload
+    // A strict boundary: Autonomous triggers cannot create tasks or assign agents.
+    // They ONLY create Goals, giving OpenClaw the responsibility to orchestrate.
+    const goalId = `g_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    
+    // We pass the required information via the description or metadata of the goal
+    const description = JSON.stringify({
+      trigger_source: trigger.name,
+      endpoint_hint: trigger.endpoint,
+      input_data: trigger.input_template,
       context: context
+    });
+
+    const goalPayload = {
+      id: goalId,
+      title: `Auto-Goal: ${trigger.name}`,
+      description: description,
+      status: 'active',
+      progress: 0,
+      tasks: 0,
+      completedTasks: 0,
+      createdAt: new Date().toISOString()
     };
 
-    // 3. Send to OpenClaw / integration layer (or insert straight to db to act as orchestrator)
-    // Since this is the integration layer, we push straight into the openclaw integration endpoint
-    // so it handles logging, etc.
-    const openclawEndpoint = `${supabaseUrl}/functions/v1/openclaw-integration/tasks`;
-    const response = await fetch(openclawEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${supabaseServiceKey}`
-      },
-      body: JSON.stringify(taskPayload)
+    // 2. Insert Goal into Supabase (OpenClaw listens to this table)
+    const { error: goalError } = await supabase.from('goals').insert(goalPayload);
+    if (goalError) throw goalError;
+
+    // 3. Log event into the feed for visibility
+    await supabase.from('feed_items').insert({
+      id: `f_${Date.now()}`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      type: 'goal',
+      message: `Autonomous Trigger generated goal: ${trigger.name}`,
+      severity: 'info'
     });
     
-    let resultMessage = 'Success';
-    let taskId = null;
-    
-    if (response.ok) {
-        const body = await response.json();
-        taskId = body.task?.id;
-    } else {
-        resultMessage = `HTTP ${response.status}: ${await response.text()}`;
-    }
-
     // 4. Log Execution
     await supabase.from('trigger_logs').insert({
       trigger_id: trigger.id,
-      task_id: taskId,
-      status: response.ok ? 'success' : 'error',
-      result: resultMessage
+      task_id: null, // OpenClaw handles tasks, so we don't know the task ID
+      status: 'success',
+      result: `Created Goal: ${goalId}`
     });
 
     // 5. Update next run
