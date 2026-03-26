@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
-import { governanceService } from '@/integration';
+import { useApprovals, useResolveApproval } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -11,32 +11,35 @@ const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function GovernancePage() {
   const { toast } = useToast();
-  const [, forceRender] = useState(0);
+  const { data: allApprovals, isLoading, error } = useApprovals();
+  const resolveApproval = useResolveApproval();
 
-  const pending = governanceService.listApprovals({ status: 'pending' });
-  const resolved = governanceService.listApprovals().filter(a => a.status !== 'pending');
+  if (isLoading) return <LoadingSpinner label="Loading approvals..." />;
+  if (error) return <ErrorDisplay message={error.message} />;
+
+  const approvals = allApprovals ?? [];
+  const pending = approvals.filter(a => a.status === 'pending');
+  const resolved = approvals.filter(a => a.status !== 'pending');
 
   const handleResolve = (approvalId: string, action: 'approve' | 'reject') => {
-    const result = governanceService.resolve({
-      approval_id: approvalId,
-      action,
-      resolved_by: 'Mission Control Operator',
-      reason: `${action === 'approve' ? 'Approved' : 'Rejected'} via Mission Control UI`,
-    });
-
-    if (result) {
-      toast({
-        title: action === 'approve' ? '✅ Approved' : '❌ Rejected',
-        description: `${result.action} has been ${action === 'approve' ? 'approved' : 'rejected'}.`,
-      });
-      forceRender(n => n + 1);
-    } else {
-      toast({
-        title: 'Error',
-        description: 'Could not resolve this approval. It may have already been processed.',
-        variant: 'destructive',
-      });
-    }
+    resolveApproval.mutate(
+      { approvalId, action },
+      {
+        onSuccess: (result) => {
+          toast({
+            title: action === 'approve' ? '✅ Approved' : '❌ Rejected',
+            description: `${result.action} has been ${action === 'approve' ? 'approved' : 'rejected'}.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: 'Error',
+            description: 'Could not resolve this approval. It may have already been processed.',
+            variant: 'destructive',
+          });
+        },
+      }
+    );
   };
 
   return (
@@ -66,10 +69,10 @@ export default function GovernancePage() {
               </div>
               <p className="text-xs text-muted-foreground mb-3">{ap.details}</p>
               <div className="flex items-center gap-2">
-                <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => handleResolve(ap.id, 'approve')}>
+                <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => handleResolve(ap.id, 'approve')} disabled={resolveApproval.isPending}>
                   <CheckCircle className="h-3 w-3" /> Approve
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5 h-7 text-xs text-destructive hover:text-destructive" onClick={() => handleResolve(ap.id, 'reject')}>
+                <Button size="sm" variant="outline" className="gap-1.5 h-7 text-xs text-destructive hover:text-destructive" onClick={() => handleResolve(ap.id, 'reject')} disabled={resolveApproval.isPending}>
                   <XCircle className="h-3 w-3" /> Reject
                 </Button>
               </div>

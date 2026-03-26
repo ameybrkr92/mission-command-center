@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Users, FileText, CheckCircle } from 'lucide-react';
-import { systemMonitor } from '@/integration';
+import { useMeetings } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
@@ -14,9 +15,14 @@ const typeColor: Record<string, string> = {
 };
 
 export default function MeetingsPage() {
-  const meetings = systemMonitor.getMeetings();
-  const scheduled = meetings.filter(m => m.status === 'scheduled' || m.status === 'in_progress');
-  const completed = meetings.filter(m => m.status === 'completed');
+  const { data: meetings, isLoading, error } = useMeetings();
+
+  if (isLoading) return <LoadingSpinner label="Loading meetings..." />;
+  if (error) return <ErrorDisplay message={error.message} />;
+
+  const meetingList = meetings ?? [];
+  const scheduled = meetingList.filter(m => m.status === 'scheduled' || m.status === 'in_progress');
+  const completed = meetingList.filter(m => m.status === 'completed');
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">

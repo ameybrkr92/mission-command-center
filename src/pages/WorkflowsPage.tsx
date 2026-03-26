@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { GitBranch, ArrowRight, CheckCircle2, Clock, XCircle, Loader2, DollarSign } from 'lucide-react';
-import { systemMonitor } from '@/integration';
+import { useGoals, useTasks } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 
@@ -15,7 +16,14 @@ const statusIcon: Record<string, React.ReactNode> = {
 };
 
 export default function WorkflowsPage() {
-  const goals = systemMonitor.listGoals();
+  const { data: goals, isLoading: goalsLoading, error: goalsError } = useGoals();
+  const { data: allTasks, isLoading: tasksLoading } = useTasks();
+
+  if (goalsLoading || tasksLoading) return <LoadingSpinner label="Loading workflows..." />;
+  if (goalsError) return <ErrorDisplay message={goalsError.message} />;
+
+  const goalList = goals ?? [];
+  const taskList = allTasks ?? [];
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -24,8 +32,8 @@ export default function WorkflowsPage() {
         <p className="text-sm text-muted-foreground font-mono">Goal → Tasks → Agents → Results</p>
       </div>
 
-      {goals.map(goal => {
-        const goalTasks = systemMonitor.getGoalTasks(goal.id);
+      {goalList.map(goal => {
+        const goalTasks = taskList.filter(t => t.goalId === goal.id);
         const totalCost = goalTasks.reduce((s, t) => s + (t.cost || 0), 0);
         return (
           <motion.div key={goal.id} variants={item} className="glass rounded-lg border border-border p-5">

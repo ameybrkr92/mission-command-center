@@ -1,12 +1,17 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Bot, GitBranch, ScrollText, ShieldCheck, Zap, Timer, BookOpen, Network, Users, FileCode2 } from 'lucide-react';
+import { 
+  Network, LayoutDashboard, BrainCircuit, Activity, 
+  Settings, Bot, Webhook, FileText, Users, Code, BookOpen, ShieldCheck, ScrollText, Cpu, GitBranch, Zap, FileCode2, Timer
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import StatusBadge from '../shared/StatusBadge';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/agents', icon: Bot, label: 'Agents' },
   { to: '/workflows', icon: GitBranch, label: 'Workflows' },
-  { to: '/triggers', icon: Timer, label: 'Triggers' },
+  { to: '/triggers', icon: Timer, label: 'Basic Triggers' },
+  { to: '/autonomous', icon: Cpu, label: 'Autonomous Agents' },
   { to: '/skills', icon: BookOpen, label: 'Skills' },
   { to: '/org-chart', icon: Network, label: 'Org Chart' },
   { to: '/meetings', icon: Users, label: 'Meetings' },

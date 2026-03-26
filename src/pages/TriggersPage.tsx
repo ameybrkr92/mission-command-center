@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Timer, Plus, Play, Pause, Clock, Webhook, MessageSquare, Radio, CalendarClock, Repeat } from 'lucide-react';
-import { systemMonitor } from '@/integration';
+import { useTriggers } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { TriggerType } from '@/data/mock';
+import type { TriggerType } from '@/types';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
@@ -32,15 +33,20 @@ const typeFilters: TriggerType[] = ['cron', 'once', 'interval', 'poll', 'on_mess
 
 export default function TriggersPage() {
   const [filter, setFilter] = useState<string>('all');
-  const triggers = systemMonitor.getTriggers();
-  const filtered = filter === 'all' ? triggers : triggers.filter(t => t.type === filter);
+  const { data: triggers, isLoading, error } = useTriggers();
+
+  if (isLoading) return <LoadingSpinner label="Loading triggers..." />;
+  if (error) return <ErrorDisplay message={error.message} />;
+
+  const triggerList = triggers ?? [];
+  const filtered = filter === 'all' ? triggerList : triggerList.filter(t => t.type === filter);
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Triggers & Automation</h1>
-          <p className="text-sm text-muted-foreground font-mono">{triggers.filter(t => t.status === 'active').length} active triggers • {triggers.reduce((s, t) => s + t.fireCount, 0).toLocaleString()} total fires</p>
+          <p className="text-sm text-muted-foreground font-mono">{triggerList.filter(t => t.status === 'active').length} active triggers • {triggerList.reduce((s, t) => s + t.fireCount, 0).toLocaleString()} total fires</p>
         </div>
         <Button size="sm" className="gap-2"><Plus className="h-4 w-4" /> Create Trigger</Button>
       </div>

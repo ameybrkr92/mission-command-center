@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { Bot, Plus, Wifi, WifiOff, DollarSign, Brain, Star, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
-import { systemMonitor } from '@/integration';
+import { useAgents } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -12,8 +13,18 @@ const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function AgentsPage() {
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null);
-  const agents = systemMonitor.listAgents();
-  const stats = systemMonitor.getAgentStats();
+  const { data: agents, isLoading, error } = useAgents();
+
+  if (isLoading) return <LoadingSpinner label="Loading agents..." />;
+  if (error) return <ErrorDisplay message={error.message} />;
+
+  const agentList = agents ?? [];
+  const stats = {
+    total: agentList.length,
+    online: agentList.filter(a => a.status === 'online').length,
+    busy: agentList.filter(a => a.status === 'busy').length,
+    totalXp: agentList.reduce((s, a) => s + a.xp, 0),
+  };
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -26,7 +37,7 @@ export default function AgentsPage() {
       </div>
 
       <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {agents.map(agent => {
+        {agentList.map(agent => {
           const budgetPct = Math.round((agent.budget.spent / agent.budget.allocated) * 100);
           const isExpanded = expandedAgent === agent.id;
           return (

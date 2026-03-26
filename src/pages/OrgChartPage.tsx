@@ -1,8 +1,10 @@
 import { motion } from 'framer-motion';
 import { Network, ChevronRight } from 'lucide-react';
-import { agentRegistry, systemMonitor } from '@/integration';
+import { useAgents, useOrgChart } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { cn } from '@/lib/utils';
+import type { OrgNode, Agent } from '@/types';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
@@ -17,9 +19,7 @@ const deptColor: Record<string, string> = {
   Research: 'border-l-muted-foreground',
 };
 
-function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) {
-  const orgChart = systemMonitor.getOrgChart();
-  const agents = agentRegistry.listAgents();
+function OrgNodeCard({ nodeId, depth = 0, orgChart, agents }: { nodeId: string; depth?: number; orgChart: OrgNode[]; agents: Agent[] }) {
   const node = orgChart.find(n => n.id === nodeId);
   const agent = agents.find(a => a.id === nodeId);
   if (!node || !agent) return null;
@@ -64,7 +64,7 @@ function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) 
                   <ChevronRight className="h-3 w-3 text-muted-foreground mr-1" />
                 </div>
                 <div className="flex-1">
-                  <OrgNodeCard nodeId={childId} depth={depth + 1} />
+                  <OrgNodeCard nodeId={childId} depth={depth + 1} orgChart={orgChart} agents={agents} />
                 </div>
               </div>
             ))}
@@ -76,26 +76,33 @@ function OrgNodeCard({ nodeId, depth = 0 }: { nodeId: string; depth?: number }) 
 }
 
 export default function OrgChartPage() {
-  const orgChart = systemMonitor.getOrgChart();
-  const agents = agentRegistry.listAgents();
+  const { data: agents, isLoading: agentsLoading, error: agentsError } = useAgents();
+  const { data: orgChart, isLoading: orgLoading } = useOrgChart();
 
-  const rootNodes = orgChart.filter(n => {
-    const agent = agents.find(a => a.id === n.id);
+  if (agentsLoading || orgLoading) return <LoadingSpinner label="Loading org chart..." />;
+  if (agentsError) return <ErrorDisplay message={agentsError.message} />;
+
+  const agentList = agents ?? [];
+  const orgList = orgChart ?? [];
+
+  const rootNodes = orgList.filter(n => {
+    const agent = agentList.find(a => a.id === n.id);
     return agent && agent.reportsTo === null;
   });
 
-  const stats = agentRegistry.getStats();
+  const totalBudgetAllocated = agentList.reduce((s, a) => s + a.budget.allocated, 0);
+  const totalBudgetSpent = agentList.reduce((s, a) => s + a.budget.spent, 0);
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Organization Chart</h1>
-        <p className="text-sm text-muted-foreground font-mono">{stats.total} agents • {new Set(agents.map(a => a.department)).size} departments • Budget: ${stats.totalBudgetSpent.toFixed(0)} / ${stats.totalBudgetAllocated}</p>
+        <p className="text-sm text-muted-foreground font-mono">{agentList.length} agents • {new Set(agentList.map(a => a.department)).size} departments • Budget: ${totalBudgetSpent.toFixed(0)} / ${totalBudgetAllocated}</p>
       </div>
 
       <motion.div variants={item} className="flex flex-wrap gap-2">
-        {Array.from(new Set(agents.map(a => a.department))).map(dept => {
-          const deptAgents = agents.filter(a => a.department === dept);
+        {Array.from(new Set(agentList.map(a => a.department))).map(dept => {
+          const deptAgents = agentList.filter(a => a.department === dept);
           const online = deptAgents.filter(a => a.status === 'online' || a.status === 'busy').length;
           return (
             <div key={dept} className="glass rounded-md border border-border px-3 py-2 text-xs">
@@ -108,7 +115,7 @@ export default function OrgChartPage() {
 
       <div className="space-y-4">
         {rootNodes.map(node => (
-          <OrgNodeCard key={node.id} nodeId={node.id} />
+          <OrgNodeCard key={node.id} nodeId={node.id} orgChart={orgList} agents={agentList} />
         ))}
       </div>
     </motion.div>

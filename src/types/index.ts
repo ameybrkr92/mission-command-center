@@ -138,3 +138,29 @@ export interface OrgNode {
   status: AgentStatus;
   children: string[];
 }
+
+export type AutonomousTriggerType = 'cron' | 'interval' | 'event';
+
+export interface AutonomousTrigger {
+  id: string;
+  name: string;
+  description: string;
+  trigger_type: AutonomousTriggerType;
+  trigger_config: Record<string, any>;
+  agent: string;
+  endpoint: string;
+  input_template: Record<string, any>;
+  status: 'active' | 'paused';
+  last_run_at: string | null;
+  next_run_at: string | null;
+  created_at: string;
+}
+
+export interface TriggerLog {
+  id: string;
+  trigger_id: string;
+  task_id: string | null;
+  status: string;
+  execution_time: string;
+  result: string;
+}

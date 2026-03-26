@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ScrollText, Filter } from 'lucide-react';
-import { systemMonitor } from '@/integration';
+import { useLogs } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import { cn } from '@/lib/utils';
 
 const levelColor: Record<string, string> = {
@@ -22,15 +23,20 @@ const levels = ['all', 'error', 'warn', 'info', 'debug'] as const;
 
 export default function LogsPage() {
   const [filter, setFilter] = useState<string>('all');
-  const logs = systemMonitor.getLogs();
-  const filtered = filter === 'all' ? logs : logs.filter(l => l.level === filter);
+  const { data: logs, isLoading, error } = useLogs();
+
+  if (isLoading) return <LoadingSpinner label="Loading logs..." />;
+  if (error) return <ErrorDisplay message={error.message} />;
+
+  const logList = logs ?? [];
+  const filtered = filter === 'all' ? logList : logList.filter(l => l.level === filter);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">System Logs</h1>
-          <p className="text-sm text-muted-foreground font-mono">{logs.length} entries</p>
+          <p className="text-sm text-muted-foreground font-mono">{logList.length} entries</p>
         </div>
         <div className="flex items-center gap-1">
           <Filter className="h-4 w-4 text-muted-foreground mr-2" />

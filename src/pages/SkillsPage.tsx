@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Search } from 'lucide-react';
-import { systemMonitor } from '@/integration';
+import { useSkills, useSkillCategories } from '@/hooks/useSupabaseData';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import { cn } from '@/lib/utils';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.03 } } };
@@ -17,10 +18,16 @@ const levelColor: Record<string, string> = {
 export default function SkillsPage() {
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
-  const skills = systemMonitor.getSkills();
-  const skillCategories = systemMonitor.getSkillCategories();
+  const { data: skills, isLoading: skillsLoading, error: skillsError } = useSkills();
+  const { data: skillCategories, isLoading: catsLoading } = useSkillCategories();
 
-  const filtered = skills
+  if (skillsLoading || catsLoading) return <LoadingSpinner label="Loading skills..." />;
+  if (skillsError) return <ErrorDisplay message={skillsError.message} />;
+
+  const skillList = skills ?? [];
+  const categories = skillCategories ?? ['All'];
+
+  const filtered = skillList
     .filter(s => category === 'All' || s.category === category)
     .filter(s => !search || s.name.toLowerCase().includes(search.toLowerCase()) || s.description.toLowerCase().includes(search.toLowerCase()));
 
@@ -28,7 +35,7 @@ export default function SkillsPage() {
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Skills Library</h1>
-        <p className="text-sm text-muted-foreground font-mono">{skills.length} skills across {skillCategories.length - 1} categories</p>
+        <p className="text-sm text-muted-foreground font-mono">{skillList.length} skills across {categories.length - 1} categories</p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
@@ -43,7 +50,7 @@ export default function SkillsPage() {
           />
         </div>
         <div className="flex gap-1 flex-wrap">
-          {skillCategories.map(c => (
+          {categories.map(c => (
             <button key={c} onClick={() => setCategory(c)} className={cn('px-3 py-1.5 rounded text-xs font-mono transition-colors', category === c ? 'bg-primary/15 text-primary border border-primary/30' : 'text-muted-foreground hover:text-foreground hover:bg-secondary')}>
               {c}
             </button>

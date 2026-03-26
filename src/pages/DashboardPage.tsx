@@ -3,8 +3,9 @@ import { Activity, Bot, Target, Cpu, MemoryStick, Zap, Clock, DollarSign, Calend
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import MetricCard from '@/components/shared/MetricCard';
 import StatusBadge from '@/components/shared/StatusBadge';
+import { LoadingSpinner, ErrorDisplay } from '@/components/shared/LoadingState';
 import { Progress } from '@/components/ui/progress';
-import { systemMonitor } from '@/integration';
+import { useAgents, useTasks, useGoals, useFeedItems, useMeetings, SYSTEM_CONFIG, TASK_ACTIVITY_DATA, COST_TREND_DATA } from '@/hooks/useSupabaseData';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
@@ -25,18 +26,43 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function DashboardPage() {
-  const health = systemMonitor.getSystemHealth();
-  const agents = systemMonitor.listAgents();
-  const goals = systemMonitor.listGoals();
-  const runningTasks = systemMonitor.listTasks({ status: 'running' });
-  const activeGoals = goals.filter(g => g.status === 'active');
-  const feedItems = systemMonitor.getFeedItems();
-  const meetings = systemMonitor.getMeetings();
-  const taskActivityData = systemMonitor.getTaskActivityData();
-  const costTrendData = systemMonitor.getCostTrendData();
+  const { data: agents, isLoading: agentsLoading, error: agentsError } = useAgents();
+  const { data: allTasks, isLoading: tasksLoading } = useTasks();
+  const { data: goals, isLoading: goalsLoading } = useGoals();
+  const { data: feedItems, isLoading: feedLoading } = useFeedItems();
+  const { data: meetings, isLoading: meetingsLoading } = useMeetings();
 
-  const upcomingMeetings = meetings.filter(m => m.status === 'scheduled');
-  const budgetPct = Math.round((health.totalSpent / health.totalBudget) * 100);
+  const isLoading = agentsLoading || tasksLoading || goalsLoading || feedLoading || meetingsLoading;
+  if (isLoading) return <LoadingSpinner label="Loading dashboard..." />;
+  if (agentsError) return <ErrorDisplay message={agentsError.message} />;
+
+  const agentList = agents ?? [];
+  const taskList = allTasks ?? [];
+  const goalList = goals ?? [];
+  const feedList = feedItems ?? [];
+  const meetingList = meetings ?? [];
+
+  const runningTasks = taskList.filter(t => t.status === 'running');
+  const activeGoals = goalList.filter(g => g.status === 'active');
+  const upcomingMeetings = meetingList.filter(m => m.status === 'scheduled');
+
+  const activeAgents = agentList.filter(a => a.status === 'online' || a.status === 'busy').length;
+  const totalBudgetAllocated = agentList.reduce((s, a) => s + a.budget.allocated, 0);
+  const totalBudgetSpent = agentList.reduce((s, a) => s + a.budget.spent, 0);
+  const tasksRunning = taskList.filter(t => t.status === 'running').length;
+  const tasksCompleted = taskList.filter(t => t.status === 'completed').length;
+
+  const health = {
+    ...SYSTEM_CONFIG,
+    activeAgents,
+    totalAgents: agentList.length,
+    tasksRunning,
+    tasksCompleted,
+    totalBudget: totalBudgetAllocated,
+    totalSpent: totalBudgetSpent,
+  };
+
+  const budgetPct = health.totalBudget > 0 ? Math.round((health.totalSpent / health.totalBudget) * 100) : 0;
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -70,7 +96,7 @@ export default function DashboardPage() {
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Task Activity (24h)</h2>
           </div>
           <ResponsiveContainer width="100%" height={180}>
-            <AreaChart data={taskActivityData}>
+            <AreaChart data={TASK_ACTIVITY_DATA}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 14% 18%)" />
               <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} />
               <YAxis tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} />
@@ -89,7 +115,7 @@ export default function DashboardPage() {
             <span className="ml-auto text-xs font-mono text-muted-foreground">${health.totalSpent.toFixed(0)} / ${health.totalBudget}</span>
           </div>
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={costTrendData}>
+            <BarChart data={COST_TREND_DATA}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 14% 18%)" />
               <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} />
               <YAxis tick={{ fontSize: 10, fill: 'hsl(215 12% 50%)' }} tickFormatter={v => `$${v}`} />
@@ -108,7 +134,7 @@ export default function DashboardPage() {
         </div>
         <Progress value={budgetPct} className="h-2 mb-2" />
         <div className="flex gap-4 text-xs text-muted-foreground">
-          {agents.slice(0, 5).map(a => (
+          {agentList.slice(0, 5).map(a => (
             <span key={a.id} className="font-mono">
               {a.name.split(' ')[0]}: ${a.budget.spent.toFixed(0)}
             </span>
@@ -144,7 +170,7 @@ export default function DashboardPage() {
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Live Feed</h2>
           </div>
           <div className="space-y-2 max-h-64 overflow-y-auto">
-            {feedItems.map(f => (
+            {feedList.map(f => (
               <div key={f.id} className="flex gap-2 text-[11px]">
                 <span className="font-mono text-muted-foreground whitespace-nowrap">{f.timestamp}</span>
                 <span className={severityColor[f.severity]}>{severityIcon[f.severity]}</span>

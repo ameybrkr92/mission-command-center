@@ -13,13 +13,18 @@ import OrgChartPage from "@/pages/OrgChartPage";
 import MeetingsPage from "@/pages/MeetingsPage";
 import LogsPage from "@/pages/LogsPage";
 import GovernancePage from "@/pages/GovernancePage";
+import AutonomousAgentsPage from "@/pages/AutonomousAgentsPage";
 import ApiDocsPage from "@/pages/ApiDocsPage";
+import { useRealtimeSync } from "@/hooks/useSupabaseData";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
+const AppContent = () => {
+  // Enable global Supabase Realtime sync
+  useRealtimeSync();
+
+  return (
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -35,12 +40,19 @@ const App = () => (
             <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/logs" element={<LogsPage />} />
             <Route path="/governance" element={<GovernancePage />} />
+            <Route path="/autonomous" element={<AutonomousAgentsPage />} />
             <Route path="/api-docs" element={<ApiDocsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
     </TooltipProvider>
+  );
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <AppContent />
   </QueryClientProvider>
 );
 
