@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Bot, Plus, Wifi, WifiOff, DollarSign, Brain, Star, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
-import { agentRegistry } from '@/integration';
+import { systemMonitor } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -12,8 +12,8 @@ const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function AgentsPage() {
   const [expandedAgent, setExpandedAgent] = useState<string | null>(null);
-  const agents = agentRegistry.listAgents();
-  const stats = agentRegistry.getStats();
+  const agents = systemMonitor.listAgents();
+  const stats = systemMonitor.getAgentStats();
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">

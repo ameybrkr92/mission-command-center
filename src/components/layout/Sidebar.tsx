@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Bot, GitBranch, ScrollText, ShieldCheck, Zap, Timer, BookOpen, Network, Users } from 'lucide-react';
+import { LayoutDashboard, Bot, GitBranch, ScrollText, ShieldCheck, Zap, Timer, BookOpen, Network, Users, FileCode2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -12,6 +12,7 @@ const navItems = [
   { to: '/meetings', icon: Users, label: 'Meetings' },
   { to: '/logs', icon: ScrollText, label: 'Logs' },
   { to: '/governance', icon: ShieldCheck, label: 'Governance' },
+  { to: '/api-docs', icon: FileCode2, label: 'API Docs' },
 ];
 
 export default function Sidebar() {

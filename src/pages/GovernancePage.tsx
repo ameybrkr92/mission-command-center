@@ -1,15 +1,43 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, ShieldAlert, CheckCircle, XCircle } from 'lucide-react';
 import { governanceService } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function GovernancePage() {
+  const { toast } = useToast();
+  const [, forceRender] = useState(0);
+
   const pending = governanceService.listApprovals({ status: 'pending' });
   const resolved = governanceService.listApprovals().filter(a => a.status !== 'pending');
+
+  const handleResolve = (approvalId: string, action: 'approve' | 'reject') => {
+    const result = governanceService.resolve({
+      approval_id: approvalId,
+      action,
+      resolved_by: 'Mission Control Operator',
+      reason: `${action === 'approve' ? 'Approved' : 'Rejected'} via Mission Control UI`,
+    });
+
+    if (result) {
+      toast({
+        title: action === 'approve' ? '✅ Approved' : '❌ Rejected',
+        description: `${result.action} has been ${action === 'approve' ? 'approved' : 'rejected'}.`,
+      });
+      forceRender(n => n + 1);
+    } else {
+      toast({
+        title: 'Error',
+        description: 'Could not resolve this approval. It may have already been processed.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -24,6 +52,9 @@ export default function GovernancePage() {
           <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">Pending Approvals</h2>
         </div>
         <div className="space-y-3">
+          {pending.length === 0 && (
+            <p className="text-sm text-muted-foreground py-4 text-center">No pending approvals</p>
+          )}
           {pending.map(ap => (
             <div key={ap.id} className="p-4 rounded-md bg-secondary/30 border border-border/50">
               <div className="flex items-start justify-between mb-2">
@@ -35,10 +66,10 @@ export default function GovernancePage() {
               </div>
               <p className="text-xs text-muted-foreground mb-3">{ap.details}</p>
               <div className="flex items-center gap-2">
-                <Button size="sm" className="gap-1.5 h-7 text-xs">
+                <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => handleResolve(ap.id, 'approve')}>
                   <CheckCircle className="h-3 w-3" /> Approve
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5 h-7 text-xs text-destructive hover:text-destructive">
+                <Button size="sm" variant="outline" className="gap-1.5 h-7 text-xs text-destructive hover:text-destructive" onClick={() => handleResolve(ap.id, 'reject')}>
                   <XCircle className="h-3 w-3" /> Reject
                 </Button>
               </div>

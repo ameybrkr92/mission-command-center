@@ -12,12 +12,11 @@
  * 5. Emits events for the UI to consume
  */
 
-import type { Task, TaskStatus } from '@/data/mock';
+import type { Task, TaskStatus, Goal } from '@/types';
 import type { TaskInput, TaskOutput, AgentCallback } from './contracts';
 import { eventBus } from './event-bus';
 import { agentRegistry } from './agent-registry';
 import { tasks as mockTasks, goals as mockGoals } from '@/data/mock';
-import type { Goal } from '@/data/mock';
 
 class TaskRouter {
   private tasks: Map<string, Task> = new Map();
@@ -61,9 +60,11 @@ class TaskRouter {
       payload: { taskId: task.id, title: task.title, agent: task.agentName },
     });
 
-    // In production, this would forward the task to the agent's endpoint:
-    // await fetch(agentRegistry.resolveEndpoint(input.agent), { method: 'POST', body: JSON.stringify(input) })
-    // The agent then processes asynchronously and calls back to /integration/callback
+    // In production, this would forward the task to the agent's endpoint.
+    // The endpoint is provided by the orchestrator (OpenClaw) or resolved via registry.
+    // const targetEndpoint = input.endpoint || agentRegistry.resolveEndpoint(input.agent);
+    // await fetch(targetEndpoint, { method: 'POST', body: JSON.stringify(input) })
+    // The agent then processes asynchronously and calls back to POST /integration/callback
 
     return task;
   }

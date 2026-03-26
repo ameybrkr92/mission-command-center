@@ -5,7 +5,7 @@
  * In production: backed by database + /integration/approvals/* endpoints.
  */
 
-import type { ApprovalRequest } from '@/data/mock';
+import type { ApprovalRequest } from '@/types';
 import type { ApprovalAction } from './contracts';
 import { eventBus } from './event-bus';
 import { approvals as mockApprovals } from '@/data/mock';

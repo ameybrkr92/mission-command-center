@@ -9,7 +9,7 @@
  * /integration/agents/* API endpoints.
  */
 
-import type { Agent, AgentStatus, MemoryEntry } from '@/data/mock';
+import type { Agent, AgentStatus, MemoryEntry } from '@/types';
 import type { AgentRegistration, AgentHeartbeat } from './contracts';
 import { eventBus } from './event-bus';
 import { agents as mockAgents } from '@/data/mock';

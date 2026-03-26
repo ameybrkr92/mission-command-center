@@ -4,7 +4,7 @@ import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContai
 import MetricCard from '@/components/shared/MetricCard';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Progress } from '@/components/ui/progress';
-import { agentRegistry, taskRouter, systemMonitor } from '@/integration';
+import { systemMonitor } from '@/integration';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
@@ -26,9 +26,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export default function DashboardPage() {
   const health = systemMonitor.getSystemHealth();
-  const agents = agentRegistry.listAgents();
-  const goals = taskRouter.listGoals();
-  const runningTasks = taskRouter.listTasks({ status: 'running' });
+  const agents = systemMonitor.listAgents();
+  const goals = systemMonitor.listGoals();
+  const runningTasks = systemMonitor.listTasks({ status: 'running' });
   const activeGoals = goals.filter(g => g.status === 'active');
   const feedItems = systemMonitor.getFeedItems();
   const meetings = systemMonitor.getMeetings();

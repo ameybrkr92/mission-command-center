@@ -15,6 +15,7 @@ export interface TaskInput {
   task_id: string;
   goal_id: string;
   agent: string;
+  endpoint: string;
   input: {
     task: string;
     context: Record<string, unknown>;

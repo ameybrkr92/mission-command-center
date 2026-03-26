@@ -1,17 +1,21 @@
 /**
- * System Monitor — Health metrics and feed aggregation
+ * System Monitor — Health metrics, feed aggregation, and unified data access
  * 
  * Aggregates data from the agent registry, task router, and event bus
  * to provide a unified system health view for the dashboard.
  * 
- * NO orchestration logic — purely observability.
+ * This is the SINGLE ACCESS POINT for the UI layer. Pages should
+ * consume all integration data through this service, not directly
+ * from individual services.
+ * 
+ * NO orchestration logic — purely observability + data proxying.
  */
 
 import { agentRegistry } from './agent-registry';
 import { taskRouter } from './task-router';
 import { governanceService } from './governance';
 import { eventBus } from './event-bus';
-import type { FeedItem } from '@/data/mock';
+import type { FeedItem, LogEntry, Trigger, Skill, Meeting, OrgNode, Task, Agent, Goal, TaskStatus } from '@/types';
 import {
   feedItems as mockFeedItems,
   logs as mockLogs,
@@ -24,9 +28,58 @@ import {
   costTrendData as mockCostTrendData,
   systemHealth as mockSystemHealth,
 } from '@/data/mock';
-import type { LogEntry, Trigger, Skill, Meeting, OrgNode } from '@/data/mock';
 
 class SystemMonitor {
+  // =============================================
+  // UNIFIED DATA PROXY (UI should use these)
+  // =============================================
+
+  /**
+   * Get all registered agents (proxied from AgentRegistry).
+   */
+  listAgents(): Agent[] {
+    return agentRegistry.listAgents();
+  }
+
+  /**
+   * Get agent stats (proxied from AgentRegistry).
+   */
+  getAgentStats() {
+    return agentRegistry.getStats();
+  }
+
+  /**
+   * Get all goals (proxied from TaskRouter).
+   */
+  listGoals(): Goal[] {
+    return taskRouter.listGoals();
+  }
+
+  /**
+   * Get all tasks, optionally filtered (proxied from TaskRouter).
+   */
+  listTasks(filter?: { status?: TaskStatus; goalId?: string; agentId?: string }): Task[] {
+    return taskRouter.listTasks(filter);
+  }
+
+  /**
+   * Get tasks for a specific goal (proxied from TaskRouter).
+   */
+  getGoalTasks(goalId: string): Task[] {
+    return taskRouter.getGoalTasks(goalId);
+  }
+
+  /**
+   * Get task stats (proxied from TaskRouter).
+   */
+  getTaskStats() {
+    return taskRouter.getStats();
+  }
+
+  // =============================================
+  // SYSTEM HEALTH
+  // =============================================
+
   /**
    * Get system health dashboard data.
    * Combines agent stats + task stats + static metrics.
@@ -51,6 +104,10 @@ class SystemMonitor {
       costToday: mockSystemHealth.costToday,
     };
   }
+
+  // =============================================
+  // OBSERVABILITY DATA
+  // =============================================
 
   /**
    * Get live feed items.

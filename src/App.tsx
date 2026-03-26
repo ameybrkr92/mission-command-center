@@ -13,6 +13,7 @@ import OrgChartPage from "@/pages/OrgChartPage";
 import MeetingsPage from "@/pages/MeetingsPage";
 import LogsPage from "@/pages/LogsPage";
 import GovernancePage from "@/pages/GovernancePage";
+import ApiDocsPage from "@/pages/ApiDocsPage";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/logs" element={<LogsPage />} />
             <Route path="/governance" element={<GovernancePage />} />
+            <Route path="/api-docs" element={<ApiDocsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -1,132 +1,22 @@
-export type AgentStatus = 'online' | 'offline' | 'busy' | 'error';
-export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed';
-export type GoalStatus = 'active' | 'paused' | 'completed';
-export type TriggerType = 'cron' | 'once' | 'interval' | 'poll' | 'on_message' | 'webhook';
+/**
+ * Mock Data — Static seed data for development
+ * 
+ * Types are defined in @/types and re-exported here for backward compatibility.
+ * This file contains ONLY data arrays — no logic.
+ */
 
-export interface Agent {
-  id: string;
-  name: string;
-  endpoint: string;
-  capabilities: string[];
-  skills: string[];
-  status: AgentStatus;
-  lastSeen: string;
-  tasksCompleted: number;
-  uptime: string;
-  role: string;
-  department: string;
-  reportsTo: string | null;
-  budget: { allocated: number; spent: number; currency: string };
-  xp: number;
-  level: number;
-  memory: MemoryEntry[];
-}
+import type {
+  Agent, AgentStatus, Task, TaskStatus, Goal, GoalStatus,
+  LogEntry, ApprovalRequest, FeedItem, Trigger, TriggerType,
+  Skill, Meeting, OrgNode, MemoryEntry,
+} from '@/types';
 
-export interface MemoryEntry {
-  id: string;
-  timestamp: string;
-  type: 'task_output' | 'decision' | 'learning' | 'context';
-  content: string;
-}
-
-export interface Task {
-  id: string;
-  title: string;
-  goalId: string;
-  agentId: string;
-  agentName: string;
-  status: TaskStatus;
-  createdAt: string;
-  updatedAt: string;
-  duration?: string;
-  output?: string;
-  cost?: number;
-}
-
-export interface Goal {
-  id: string;
-  title: string;
-  description: string;
-  status: GoalStatus;
-  progress: number;
-  tasks: number;
-  completedTasks: number;
-  createdAt: string;
-}
-
-export interface LogEntry {
-  id: string;
-  timestamp: string;
-  level: 'info' | 'warn' | 'error' | 'debug';
-  source: string;
-  message: string;
-  details?: string;
-}
-
-export interface ApprovalRequest {
-  id: string;
-  action: string;
-  requestedBy: string;
-  agentId: string;
-  agentName: string;
-  risk: 'low' | 'medium' | 'high' | 'critical';
-  timestamp: string;
-  details: string;
-  status: 'pending' | 'approved' | 'rejected';
-}
-
-export interface FeedItem {
-  id: string;
-  timestamp: string;
-  type: 'task' | 'agent' | 'system' | 'goal' | 'meeting' | 'trigger';
-  message: string;
-  severity: 'info' | 'success' | 'warning' | 'error';
-}
-
-export interface Trigger {
-  id: string;
-  agentId: string;
-  agentName: string;
-  type: TriggerType;
-  config: string;
-  focusRef: string;
-  status: 'active' | 'paused' | 'fired' | 'expired';
-  lastFired?: string;
-  nextFire?: string;
-  createdAt: string;
-  fireCount: number;
-}
-
-export interface Skill {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  level: 'beginner' | 'intermediate' | 'advanced' | 'expert';
-  agentsUsing: number;
-  icon: string;
-}
-
-export interface Meeting {
-  id: string;
-  title: string;
-  type: 'standup' | 'review' | 'planning' | 'adhoc';
-  participants: string[];
-  scheduledAt: string;
-  duration: string;
-  status: 'scheduled' | 'in_progress' | 'completed';
-  minutes?: string;
-  decisions?: string[];
-}
-
-export interface OrgNode {
-  id: string;
-  name: string;
-  role: string;
-  department: string;
-  status: AgentStatus;
-  children: string[];
-}
+// Re-export types for backward compatibility
+export type {
+  Agent, AgentStatus, Task, TaskStatus, Goal, GoalStatus,
+  LogEntry, ApprovalRequest, FeedItem, Trigger, TriggerType,
+  Skill, Meeting, OrgNode, MemoryEntry,
+};
 
 // ===== AGENTS (enhanced) =====
 export const agents: Agent[] = [

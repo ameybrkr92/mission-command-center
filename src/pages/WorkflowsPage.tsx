@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { GitBranch, ArrowRight, CheckCircle2, Clock, XCircle, Loader2, DollarSign } from 'lucide-react';
-import { taskRouter } from '@/integration';
+import { systemMonitor } from '@/integration';
 import StatusBadge from '@/components/shared/StatusBadge';
 import { Progress } from '@/components/ui/progress';
 
@@ -15,7 +15,7 @@ const statusIcon: Record<string, React.ReactNode> = {
 };
 
 export default function WorkflowsPage() {
-  const goals = taskRouter.listGoals();
+  const goals = systemMonitor.listGoals();
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -25,7 +25,7 @@ export default function WorkflowsPage() {
       </div>
 
       {goals.map(goal => {
-        const goalTasks = taskRouter.getGoalTasks(goal.id);
+        const goalTasks = systemMonitor.getGoalTasks(goal.id);
         const totalCost = goalTasks.reduce((s, t) => s + (t.cost || 0), 0);
         return (
           <motion.div key={goal.id} variants={item} className="glass rounded-lg border border-border p-5">
