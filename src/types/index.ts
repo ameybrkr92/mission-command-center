@@ -164,3 +164,39 @@ export interface TriggerLog {
   execution_time: string;
   result: string;
 }
+
+export interface Workflow {
+  id: string;
+  name: string;
+  description: string;
+  created_at: string;
+}
+
+export interface WorkflowStep {
+  id: string;
+  workflow_id: string;
+  name: string;
+  step_key: string;
+  description: string;
+  depends_on: string[];
+  created_at: string;
+}
+
+export interface WorkflowRun {
+  id: string;
+  workflow_id: string;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+export interface WorkflowTask {
+  id: string;
+  workflow_run_id: string;
+  step_key: string;
+  goal_id: string | null;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  started_at: string | null;
+  completed_at: string | null;
+  logs: any[];
+}

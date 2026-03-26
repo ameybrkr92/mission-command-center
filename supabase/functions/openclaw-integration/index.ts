@@ -112,6 +112,31 @@ Deno.serve(async (req) => {
         await supabase.from('agents').update({ status: 'error' }).eq('id', task.agent_id);
       }
 
+      // Roll up to goals
+      const { data: allTasks } = await supabase.from('tasks').select('status').eq('goal_id', task.goal_id);
+      const isGoalComplete = (allTasks || []).every((t: any) => t.status === 'completed');
+      const hasFailed = (allTasks || []).some((t: any) => t.status === 'failed');
+
+      let targetGoalStatus = null;
+      if (hasFailed) targetGoalStatus = 'failed';
+      else if (isGoalComplete && allTasks?.length > 0) targetGoalStatus = 'completed';
+
+      if (targetGoalStatus) {
+         // Update Goal
+         await supabase.from('goals').update({ status: targetGoalStatus }).eq('id', task.goal_id);
+         
+         // Notify Workflow Runner
+         try {
+           fetch(`${supabaseUrl}/functions/v1/workflow-runner`, {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${supabaseServiceKey}` },
+             body: JSON.stringify({ action: 'evaluate_goal', goal_id: task.goal_id })
+           }).catch(console.error); // fire and forget
+         } catch (e) {
+             console.error('Failed to wake workflow runner:', e);
+         }
+      }
+
       // Add to feed
       await supabase.from('feed_items').insert({
         id: `f${Date.now()}`,

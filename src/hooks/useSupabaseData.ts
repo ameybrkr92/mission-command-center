@@ -10,7 +10,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import type {
   Agent, Task, Goal, LogEntry, ApprovalRequest, FeedItem,
-  Trigger, Skill, Meeting, OrgNode, MemoryEntry, AutonomousTrigger, TriggerLog
+  Trigger, Skill, Meeting, OrgNode, MemoryEntry, AutonomousTrigger, TriggerLog,
+  Workflow, WorkflowStep, WorkflowRun, WorkflowTask
 } from '@/types';
 
 // =============================================
@@ -249,6 +250,62 @@ export function useTriggerLogs() {
   });
 }
 
+// =============================================
+// WORKFLOW HOOKS
+// =============================================
+
+export function useWorkflows() {
+  return useQuery({
+    queryKey: ['workflows'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('workflows').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return data as Workflow[];
+    }
+  });
+}
+
+export function useWorkflowSteps(workflowId?: string) {
+  return useQuery({
+    queryKey: ['workflow_steps', workflowId],
+    queryFn: async () => {
+      let query = supabase.from('workflow_steps').select('*').order('created_at', { ascending: true });
+      if (workflowId) query = query.eq('workflow_id', workflowId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as WorkflowStep[];
+    },
+    enabled: workflowId !== undefined
+  });
+}
+
+export function useWorkflowRuns(workflowId?: string) {
+  return useQuery({
+    queryKey: ['workflow_runs', workflowId],
+    queryFn: async () => {
+      let query = supabase.from('workflow_runs').select('*').order('started_at', { ascending: false });
+      if (workflowId) query = query.eq('workflow_id', workflowId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as WorkflowRun[];
+    }
+  });
+}
+
+export function useWorkflowTasks(runId?: string) {
+  return useQuery({
+    queryKey: ['workflow_tasks', runId],
+    queryFn: async () => {
+      let query = supabase.from('workflow_tasks').select('*').order('started_at', { ascending: true });
+      if (runId) query = query.eq('workflow_run_id', runId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as WorkflowTask[];
+    },
+    enabled: runId !== undefined
+  });
+}
+
 export function useToggleAutonomousTrigger() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -423,6 +480,10 @@ export function useRealtimeSync() {
             'triggers': ['triggers'],
             'autonomous_triggers': ['autonomous_triggers'],
             'trigger_logs': ['trigger_logs'],
+            'workflows': ['workflows'],
+            'workflow_steps': ['workflow_steps'],
+            'workflow_runs': ['workflow_runs'],
+            'workflow_tasks': ['workflow_tasks'],
             'meetings': ['meetings'],
             'logs': ['logs'],
             'skills': ['skills', 'skill_categories'],
