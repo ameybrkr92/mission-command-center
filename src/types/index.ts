@@ -38,6 +38,7 @@ export interface Agent {
   xp: number;
   level: number;
   memory: MemoryEntry[];
+  role_id?: string;
 }
 
 export interface Task {

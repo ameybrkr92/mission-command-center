@@ -12,7 +12,8 @@ import type {
   Agent, Task, Goal, LogEntry, ApprovalRequest, FeedItem,
   Trigger, Skill, Meeting, OrgNode, MemoryEntry, AutonomousTrigger, TriggerLog,
   Workflow, WorkflowStep, WorkflowRun, WorkflowTask,
-  ExecutionLog, PerformanceMetric, Insight, AgentMessage
+  ExecutionLog, PerformanceMetric, Insight, AgentMessage,
+  Organization, Department, Role, Objective
 } from '@/types';
 
 // =============================================
@@ -378,6 +379,60 @@ export function useToggleAutonomousTrigger() {
   });
 }
 
+// =============================================
+// COMPANY SIMULATION HOOKS
+// =============================================
+
+export function useOrganizations() {
+  return useQuery({
+    queryKey: ['organizations'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('organizations').select('*').order('created_at', { ascending: true });
+      if (error) throw error;
+      return data as Organization[];
+    }
+  });
+}
+
+export function useDepartments(orgId?: string) {
+  return useQuery({
+    queryKey: ['departments', orgId],
+    queryFn: async () => {
+      let query = supabase.from('departments').select('*').order('created_at', { ascending: true });
+      if (orgId) query = query.eq('org_id', orgId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as Department[];
+    }
+  });
+}
+
+export function useRoles(deptId?: string) {
+  return useQuery({
+    queryKey: ['roles', deptId],
+    queryFn: async () => {
+      let query = supabase.from('roles').select('*').order('created_at', { ascending: true });
+      if (deptId) query = query.eq('department_id', deptId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as Role[];
+    }
+  });
+}
+
+export function useObjectives(deptId?: string) {
+  return useQuery({
+    queryKey: ['objectives', deptId],
+    queryFn: async () => {
+      let query = supabase.from('objectives').select('*').order('created_at', { ascending: true });
+      if (deptId) query = query.eq('department_id', deptId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as Objective[];
+    }
+  });
+}
+
 export function useApprovals(filter?: { status?: string }) {
   return useQuery({
     queryKey: ['approvals', filter],
@@ -541,6 +596,10 @@ export function useRealtimeSync() {
             'performance_metrics': ['performance_metrics'],
             'insights': ['insights'],
             'agent_messages': ['agent_messages'],
+            'organizations': ['organizations'],
+            'departments': ['departments'],
+            'roles': ['roles'],
+            'objectives': ['objectives'],
             'meetings': ['meetings'],
             'logs': ['logs'],
             'skills': ['skills', 'skill_categories'],

@@ -59,6 +59,12 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ success: true, message: 'Workflow has no steps.' }), { headers: corsHeaders });
       }
 
+      // Automatically set any linked pending objectives to active
+      await supabase.from('objectives')
+        .update({ status: 'active', progress: 0 })
+        .eq('workflow_id', workflow_id)
+        .eq('status', 'pending');
+
       // Advance
       const advanced = await advanceWorkflow(run.id);
 
@@ -142,12 +148,14 @@ async function advanceWorkflow(runId: string) {
   // Handle workflow failure
   if (failed) {
     await supabase.from('workflow_runs').update({ status: 'failed', completed_at: new Date().toISOString() }).eq('id', runId);
+    await supabase.from('objectives').update({ status: 'failed' }).eq('workflow_id', run.workflow_id).eq('status', 'active');
     return 0;
   }
 
   // Handle workflow completion
   if (allCompleted) {
     await supabase.from('workflow_runs').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', runId);
+    await supabase.from('objectives').update({ status: 'completed', progress: 100 }).eq('workflow_id', run.workflow_id).eq('status', 'active');
     return 0;
   }
 
