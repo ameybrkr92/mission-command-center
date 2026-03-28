@@ -194,4 +194,49 @@ export const apiDocumentation: ApiGroup[] = [
       },
     ],
   },
+  {
+    name: 'Edge Functions',
+    description: 'Supabase Edge Functions for autonomous operations. These run as serverless Deno functions.',
+    endpoints: [
+      {
+        method: 'POST',
+        path: '/functions/v1/heartbeat-monitor',
+        description: 'Checks agent liveness via heartbeat timestamps. Marks stale agents as offline. Detects budget threshold breaches and creates incidents. Run via pg_cron every 60s.',
+        responseBody: JSON.stringify({
+          success: true,
+          checked: 'number',
+          stale: 'number',
+          budgetAlerts: 'number',
+        }, null, 2),
+      },
+      {
+        method: 'POST',
+        path: '/functions/v1/trigger-evaluator',
+        description: 'Evaluates all 6 trigger types (cron/once/interval/poll/on_message/webhook). Features: dedup window, cooldown, max_fires, expiry, poll change detection with SSRF protection. Run via pg_cron every 15s.',
+        responseBody: JSON.stringify({
+          success: true,
+          evaluated: 'number',
+          fired: 'number',
+          expired: 'number',
+          disabled: 'number',
+        }, null, 2),
+      },
+      {
+        method: 'POST',
+        path: '/functions/v1/webhook-dispatcher',
+        description: 'Delivers webhook payloads to registered URLs. Features: retry with exponential backoff, HMAC SHA-256 signatures, auto-disable after 10 failures.',
+        requestBody: JSON.stringify({
+          event_type: 'string',
+          entity_type: 'string',
+          entity_id: 'string',
+          payload: {},
+        }, null, 2),
+        responseBody: JSON.stringify({
+          success: true,
+          delivered: 'number',
+          failed: 'number',
+        }, null, 2),
+      },
+    ],
+  },
 ];
