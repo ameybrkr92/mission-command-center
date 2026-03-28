@@ -17,6 +17,9 @@ import AutonomousAgentsPage from "@/pages/AutonomousAgentsPage";
 import ApiDocsPage from "@/pages/ApiDocsPage";
 import InsightsHub from "@/pages/InsightsHub";
 import OrgDashboardPage from "@/pages/OrgDashboardPage";
+import ActivityPage from "@/pages/ActivityPage";
+import CommunicationPage from "@/pages/CommunicationPage";
+import CommandPalette from "@/components/shared/CommandPalette";
 import { useRealtimeSync } from "@/hooks/useSupabaseData";
 import NotFound from "./pages/NotFound.tsx";
 
@@ -30,6 +33,7 @@ const AppContent = () => {
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <CommandPalette />
       <BrowserRouter>
         <Routes>
           <Route element={<AppLayout />}>
@@ -46,6 +50,8 @@ const AppContent = () => {
             <Route path="/api-docs" element={<ApiDocsPage />} />
             <Route path="/insights" element={<InsightsHub />} />
             <Route path="/organization" element={<OrgDashboardPage />} />
+            <Route path="/activity" element={<ActivityPage />} />
+            <Route path="/communication" element={<CommunicationPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
