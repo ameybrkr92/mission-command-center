@@ -13,7 +13,7 @@ import type {
   Trigger, Skill, Meeting, OrgNode, MemoryEntry, AutonomousTrigger, TriggerLog,
   Workflow, WorkflowStep, WorkflowRun, WorkflowTask,
   ExecutionLog, PerformanceMetric, Insight, AgentMessage,
-  Organization, Department, Role, Objective
+  Company, Department
 } from '@/types';
 
 // =============================================
@@ -102,16 +102,18 @@ function dbApprovalToApproval(row: any): ApprovalRequest {
 function dbTriggerToTrigger(row: any): Trigger {
   return {
     id: row.id,
+    name: row.name ?? '',
     agentId: row.agent_id,
     agentName: row.agent_name,
     type: row.type,
-    config: row.config,
+    config: row.config ?? {},
     focusRef: row.focus_ref,
     status: row.status,
     lastFired: row.last_fired ?? undefined,
     nextFire: row.next_fire ?? undefined,
     createdAt: row.created_at,
-    fireCount: row.fire_count,
+    fireCount: row.fire_count ?? 0,
+    isEnabled: row.is_enabled ?? true,
   };
 }
 
@@ -389,7 +391,7 @@ export function useOrganizations() {
     queryFn: async () => {
       const { data, error } = await supabase.from('organizations').select('*').order('created_at', { ascending: true });
       if (error) throw error;
-      return data as Organization[];
+      return data as Company[];
     }
   });
 }
@@ -415,7 +417,7 @@ export function useRoles(deptId?: string) {
       if (deptId) query = query.eq('department_id', deptId);
       const { data, error } = await query;
       if (error) throw error;
-      return data as Role[];
+      return data as any[];
     }
   });
 }
@@ -428,7 +430,7 @@ export function useObjectives(deptId?: string) {
       if (deptId) query = query.eq('department_id', deptId);
       const { data, error } = await query;
       if (error) throw error;
-      return data as Objective[];
+      return data as Goal[];
     }
   });
 }
